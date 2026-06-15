@@ -1,6 +1,0 @@
-{
-  "name": "xKal",
-  "description": "Aplicación minimalista y potente para la gestión personal de calorías, proteínas, objetivos de déficit o superávit, y seguimiento de progreso semanal y mensual.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -1,21 +1,58 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Settings, Check, Flame, Trophy, Scale, ShieldAlert, Sparkles, AlertCircle, Dumbbell, User } from 'lucide-react';
-import { UserConfig, GoalType } from '../types';
+import { Settings, Check, Flame, Trophy, Scale, ShieldAlert, Sparkles, AlertCircle, Dumbbell, User, Sun, Moon } from 'lucide-react';
+import { UserConfig, GoalType, Recipe, Routine, Product } from '../types';
 
 interface AjustesProps {
   config: UserConfig;
+  recipes: Recipe[];
+  routines: Routine[];
+  products: Product[];
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
   onUpdateConfig: (newConfig: UserConfig) => void;
+  onImportRecipes: (recipes: Recipe[]) => void;
+  onImportRoutines: (routines: Routine[]) => void;
+  onImportProducts: (products: Product[]) => void;
   onShowToast?: (message: string, type?: 'success' | 'info' | 'error') => void;
 }
 
-export default function Ajustes({ config, onUpdateConfig, onShowToast }: AjustesProps) {
+type SharedRecipesPayload = {
+  version: 1;
+  type: 'recipes';
+  exportedAt: string;
+  recipes: Recipe[];
+  products: Product[];
+};
+
+type SharedRoutinesPayload = {
+  version: 1;
+  type: 'routines';
+  exportedAt: string;
+  routines: Routine[];
+};
+
+export default function Ajustes({
+  config,
+  recipes,
+  routines,
+  products,
+  theme,
+  onToggleTheme,
+  onUpdateConfig,
+  onImportRecipes,
+  onImportRoutines,
+  onImportProducts,
+  onShowToast,
+}: AjustesProps) {
   const [maintenance, setMaintenance] = useState(config.maintenance.toString());
   const [goal, setGoal] = useState<GoalType>(config.goal);
   const [adjustmentValue, setAdjustmentValue] = useState(config.adjustmentValue.toString());
   const [proteinTarget, setProteinTarget] = useState(config.proteinTarget.toString());
   const [weight, setWeight] = useState(config.weight.toString());
   const [stepsGoal, setStepsGoal] = useState((config.stepsGoal || 10000).toString());
+  const recipesImportRef = useRef<HTMLInputElement | null>(null);
+  const routinesImportRef = useRef<HTMLInputElement | null>(null);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -57,8 +94,129 @@ export default function Ajustes({ config, onUpdateConfig, onShowToast }: Ajustes
   const recProteinMin = Math.round(currentWeightNum * 1.6);
   const recProteinMax = Math.round(currentWeightNum * 2.2);
 
+  const downloadJson = async (filename: string, data: SharedRecipesPayload | SharedRoutinesPayload) => {
+    const json = JSON.stringify(data, null, 2);
+    const file = new File([json], filename, { type: 'application/json' });
+
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: filename,
+          text: 'Compartido desde xKal Pro',
+        });
+        onShowToast?.('Archivo listo para compartir', 'success');
+        return;
+      } catch {
+        // Fallback to download if share sheet is canceled or unavailable.
+      }
+    }
+
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    onShowToast?.('Archivo exportado correctamente', 'success');
+  };
+
+  const handleShareRecipes = async () => {
+    if (recipes.length === 0) {
+      onShowToast?.('No tienes recetas para compartir', 'info');
+      return;
+    }
+
+    await downloadJson('xkal-recetas.json', {
+      version: 1,
+      type: 'recipes',
+      exportedAt: new Date().toISOString(),
+      recipes,
+      products,
+    });
+  };
+
+  const handleShareRoutines = async () => {
+    if (routines.length === 0) {
+      onShowToast?.('No tienes entrenamientos para compartir', 'info');
+      return;
+    }
+
+    await downloadJson('xkal-entrenamientos.json', {
+      version: 1,
+      type: 'routines',
+      exportedAt: new Date().toISOString(),
+      routines,
+    });
+  };
+
+  const handleImportFile = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    expectedType: 'recipes' | 'routines',
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const content = await file.text();
+      const parsed = JSON.parse(content) as SharedRecipesPayload | SharedRoutinesPayload;
+
+      if (parsed.type !== expectedType || parsed.version !== 1) {
+        throw new Error('Formato no compatible');
+      }
+
+      if (expectedType === 'recipes') {
+        const recipesPayload = parsed as SharedRecipesPayload;
+        onImportRecipes(recipesPayload.recipes || []);
+        if (recipesPayload.products?.length) {
+          onImportProducts(recipesPayload.products);
+        }
+      } else {
+        onImportRoutines((parsed as SharedRoutinesPayload).routines || []);
+      }
+    } catch {
+      onShowToast?.('No se pudo importar el archivo', 'error');
+    } finally {
+      event.target.value = '';
+    }
+  };
+
   return (
     <div className="space-y-6">
+
+      {/* Apariencia / Theme toggle */}
+      <div className="bg-slate-900 border border-slate-800 p-4 rounded-none flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {theme === 'dark' ? (
+            <Moon className="w-4 h-4 text-slate-400" />
+          ) : (
+            <Sun className="w-4 h-4 text-lime-400" />
+          )}
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+            Apariencia
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          className={`relative w-12 h-6 rounded-none border transition-colors cursor-pointer ${
+            theme === 'light'
+              ? 'bg-lime-400 border-lime-400'
+              : 'bg-slate-800 border-slate-700'
+          }`}
+          aria-label="Cambiar tema"
+        >
+          <span
+            className={`absolute top-0.5 w-5 h-5 transition-transform ${
+              theme === 'light' ? 'translate-x-6 bg-slate-950' : 'translate-x-0.5 bg-white'
+            }`}
+          />
+        </button>
+      </div>
+
       {/* Real-time calculated target preview helper card */}
       <div className="bg-slate-950 border border-slate-800 p-5 rounded-none relative overflow-hidden">
         <h4 className="text-[10px] font-mono text-lime-400 font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -201,6 +359,62 @@ export default function Ajustes({ config, onUpdateConfig, onShowToast }: Ajustes
           </h5>
           <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
             Para un peso de <strong className="text-slate-200 font-bold">{currentWeightNum} kg</strong>, el requerimiento diario recomendado para optimizar retención de masa muscular o hipertrofia oscila entre <strong className="text-lime-400 font-mono">{recProteinMin}g</strong> y <strong className="text-lime-400 font-mono">{recProteinMax}g</strong> (basado en un rango de 1.6g a 2.2g por kg).
+          </p>
+        </div>
+
+        <div className="bg-slate-900 p-4 border border-slate-800 rounded-none space-y-3">
+          <h5 className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <User className="w-3.5 h-3.5 text-lime-400" /> Compartir e importar contenido
+          </h5>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={handleShareRecipes}
+              className="py-3 bg-slate-950 border border-slate-800 hover:border-lime-400 text-slate-200 text-[10px] font-mono font-bold uppercase tracking-widest transition cursor-pointer"
+            >
+              Compartir Recetas
+            </button>
+            <button
+              type="button"
+              onClick={() => recipesImportRef.current?.click()}
+              className="py-3 bg-slate-950 border border-slate-800 hover:border-lime-400 text-slate-200 text-[10px] font-mono font-bold uppercase tracking-widest transition cursor-pointer"
+            >
+              Importar Recetas
+            </button>
+            <button
+              type="button"
+              onClick={handleShareRoutines}
+              className="py-3 bg-slate-950 border border-slate-800 hover:border-lime-400 text-slate-200 text-[10px] font-mono font-bold uppercase tracking-widest transition cursor-pointer"
+            >
+              Compartir Entrenamientos
+            </button>
+            <button
+              type="button"
+              onClick={() => routinesImportRef.current?.click()}
+              className="py-3 bg-slate-950 border border-slate-800 hover:border-lime-400 text-slate-200 text-[10px] font-mono font-bold uppercase tracking-widest transition cursor-pointer"
+            >
+              Importar Entrenamientos
+            </button>
+          </div>
+
+          <input
+            ref={recipesImportRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(event) => void handleImportFile(event, 'recipes')}
+          />
+          <input
+            ref={routinesImportRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(event) => void handleImportFile(event, 'routines')}
+          />
+
+          <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
+            Exporta tus recetas o entrenamientos a un archivo JSON y compártelo. En otra app xKal, usa el botón de importar para añadirlos.
           </p>
         </div>
 

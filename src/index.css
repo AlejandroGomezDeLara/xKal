@@ -25,8 +25,50 @@ body {
   background-color: var(--color-app-bg);
   color: var(--color-app-text);
   font-family: var(--font-sans);
+  transition: background-color 0.2s, color 0.2s;
 }
 
 #root {
   min-height: 100svh;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ── Light mode: invert the slate palette via CSS custom property overrides ── */
+:root[data-theme="light"] {
+  --color-slate-950: oklch(0.984 0.003 247.858);
+  --color-slate-900: oklch(0.968 0.007 247.896);
+  --color-slate-800: oklch(0.929 0.013 255.508);
+  --color-slate-700: oklch(0.869 0.022 252.894);
+  --color-slate-600: oklch(0.704 0.04 256.788);
+  --color-slate-400: oklch(0.446 0.043 257.281);
+  --color-slate-300: oklch(0.372 0.044 257.287);
+  --color-slate-200: oklch(0.279 0.041 260.031);
+  --color-slate-100: oklch(0.208 0.042 265.755);
+  --color-slate-50:  oklch(0.129 0.042 264.695);
+
+  /* Darken lime so text-lime-400 is legible on white */
+  --color-lime-400: oklch(0.648 0.2 131.684);
+  --color-lime-300: oklch(0.768 0.233 130.85);
+
+  --color-app-bg: oklch(0.984 0.003 247.858);
+  --color-app-text: oklch(0.208 0.042 265.755);
+}
+
+html[data-theme="light"] {
+  background:
+    radial-gradient(circle at top, rgba(100, 180, 40, 0.06), transparent 28%),
+    oklch(0.984 0.003 247.858);
+  background-color: oklch(0.984 0.003 247.858);
+  color: oklch(0.208 0.042 265.755);
+}
+
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

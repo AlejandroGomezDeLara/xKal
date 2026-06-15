@@ -25,9 +25,28 @@ import Entrenamiento from './components/Entrenamiento';
 import Progreso from './components/Progreso';
 import Ajustes from './components/Ajustes';
 
+type SharedRecipesPayload = {
+  version: 1;
+  type: 'recipes';
+  exportedAt: string;
+  recipes: Recipe[];
+};
+
+type SharedRoutinesPayload = {
+  version: 1;
+  type: 'routines';
+  exportedAt: string;
+  routines: Routine[];
+};
+
 export default function App() {
   // Navigation State
   const [activeTab, setActiveTab] = useState<'inicio' | 'productos' | 'entrenamiento' | 'progreso' | 'ajustes'>('inicio');
+
+  // Theme state — read from localStorage immediately to avoid flash
+  const [theme, setTheme] = useState<'dark' | 'light'>(
+    () => (localStorage.getItem('xkal_theme') as 'dark' | 'light') || 'dark'
+  );
 
   // Toast notifications state
   const [toasts, setToasts] = useState<Array<{ id: string; message: string; type: 'success' | 'info' | 'error' }>>([]);
@@ -50,6 +69,17 @@ export default function App() {
 
   // State loading flag
   const [isReady, setIsReady] = useState(false);
+
+  // Apply theme to <html>
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    localStorage.setItem('xkal_theme', next);
+  };
 
   // Initialize from LocalStorage
   useEffect(() => {
@@ -399,6 +429,66 @@ export default function App() {
     saveRoutines(updated);
   };
 
+  const handleImportRecipes = (importedRecipes: Recipe[]) => {
+    const existingNames = new Set(recipes.map((recipe) => recipe.name.trim().toLowerCase()));
+    const normalizedImports = importedRecipes
+      .filter((recipe) => recipe.name?.trim() && recipe.ingredients?.length)
+      .filter((recipe) => !existingNames.has(recipe.name.trim().toLowerCase()))
+      .map((recipe) => ({
+        ...recipe,
+        id: 'rec-' + Math.random().toString(36).substring(2, 9),
+      }));
+
+    if (normalizedImports.length === 0) {
+      showToast('No hay recetas nuevas para importar', 'info');
+      return;
+    }
+
+    saveRecipes([...recipes, ...normalizedImports]);
+    showToast(`${normalizedImports.length} recetas importadas`, 'success');
+  };
+
+  const handleImportProducts = (importedProducts: Product[]) => {
+    const existingNames = new Set(products.map((product) => product.name.trim().toLowerCase()));
+    const normalizedImports = importedProducts
+      .filter((product) => product.name?.trim())
+      .filter((product) => !existingNames.has(product.name.trim().toLowerCase()))
+      .map((product) => ({
+        ...product,
+        id: Math.random().toString(36).substring(2, 9),
+      }));
+
+    if (normalizedImports.length === 0) {
+      return;
+    }
+
+    saveProducts([...products, ...normalizedImports]);
+    showToast(`${normalizedImports.length} alimentos importados`, 'success');
+  };
+
+  const handleImportRoutines = (importedRoutines: Routine[]) => {
+    const existingNames = new Set(routines.map((routine) => routine.name.trim().toLowerCase()));
+    const normalizedImports = importedRoutines
+      .filter((routine) => routine.name?.trim() && routine.exercises?.length)
+      .filter((routine) => !existingNames.has(routine.name.trim().toLowerCase()))
+      .map((routine) => ({
+        ...routine,
+        id: 'rout-' + Math.random().toString(36).substring(2, 9),
+        exercises: routine.exercises.map((exercise, index) => ({
+          ...exercise,
+          id: exercise.id || `re-${Date.now()}-${index}`,
+        })),
+      }));
+
+    if (normalizedImports.length === 0) {
+      showToast('No hay entrenamientos nuevos para importar', 'info');
+      return;
+    }
+
+    saveRoutines([...routines, ...normalizedImports]);
+    showToast(`${normalizedImports.length} entrenamientos importados`, 'success');
+  };
+
   // 7. Completed workouts logging
   const handleAddTodayWorkout = (workoutName: string, durationMin: number, exercisesList: LoggedExercise[]) => {
     const newWorkout: LoggedWorkout = {
@@ -460,6 +550,9 @@ export default function App() {
     );
   }
 
+  const bottomTabHeight = 'calc(4.5rem + env(safe-area-inset-bottom))';
+  const bottomContentInset = 'calc(1.25rem + 4.5rem + env(safe-area-inset-bottom))';
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col items-center justify-start p-0 sm:py-6 md:py-10">
       
@@ -492,7 +585,10 @@ export default function App() {
         </header>
 
         {/* Scrollable View Content Port */}
-        <main className="min-h-0 flex-1 overflow-y-auto px-5 py-5 scrollbar-none">
+        <main
+          className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 scrollbar-none"
+          style={{ paddingBottom: bottomContentInset }}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -500,7 +596,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.18 }}
-              className="h-full"
+              className="min-h-full"
             >
               {activeTab === 'inicio' && (
                 <Inicio
@@ -566,10 +662,18 @@ export default function App() {
               {activeTab === 'ajustes' && (
                 <Ajustes
                   config={config}
+                  recipes={recipes}
+                  routines={routines}
+                  products={products}
+                  theme={theme}
+                  onToggleTheme={handleToggleTheme}
                   onUpdateConfig={(newConf) => {
                     saveConfig(newConf);
                     showToast('Ajustes guardados correctamente', 'success');
                   }}
+                  onImportRecipes={handleImportRecipes}
+                  onImportRoutines={handleImportRoutines}
+                  onImportProducts={handleImportProducts}
                   onShowToast={showToast}
                 />
               )}
@@ -581,7 +685,7 @@ export default function App() {
         <nav
           className="shrink-0 bg-slate-950/95 backdrop-blur-md border-t border-slate-900 px-2 flex items-center justify-around z-20"
           style={{
-            height: 'calc(4.5rem + env(safe-area-inset-bottom))',
+            height: bottomTabHeight,
             paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
           }}
         >

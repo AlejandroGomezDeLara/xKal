@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Plus, Search, Trash2, Edit3, Check, Sparkles, PlusCircle, AlertCircle, ShoppingBag, Info } from 'lucide-react';
 import { Product, Recipe, RecipeIngredient, UserConfig } from '../types';
@@ -45,6 +45,14 @@ export default function Productos({
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [servingName, setServingName] = useState('');
+
+  const formRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isFormOpen && formRef.current) {
+      formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [isFormOpen]);
 
   // Servings picker for quick add
   const [quickAddServings, setQuickAddServings] = useState<{ [productId: string]: string }>({});
@@ -176,6 +184,7 @@ export default function Productos({
           {/* Form Dialog/Card */}
           {isFormOpen && (
             <motion.div
+              ref={formRef}
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               className="bg-slate-900 border border-slate-800 rounded-none p-5 shadow-2xl relative"
@@ -202,7 +211,7 @@ export default function Productos({
                     <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Medida/Porción base</label>
                     <input
                       type="text"
-                      placeholder="Ej. 100g, unidad, cucharada"
+                      placeholder="Ej. 100, unidad, cucharada"
                       value={servingName}
                       onChange={(e) => setServingName(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-lime-400"

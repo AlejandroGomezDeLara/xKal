@@ -43,7 +43,6 @@ export default function Progreso({ config, allLogs, todayWeight, onUpdateWeight,
       : config.maintenance;
 
   const periodDays = activeTab === 'weekly' ? 7 : 30;
-  const periodLabel = activeTab === 'weekly' ? '7d' : '30d';
   const logsByDate = new Map(allLogs.map((log) => [log.date, log]));
   const activeLogs = getPastDateRange(periodDays).map(
     (date) => logsByDate.get(date) ?? createEmptyDailyLog(date),
@@ -169,7 +168,7 @@ export default function Progreso({ config, allLogs, todayWeight, onUpdateWeight,
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          Últimos 7 días
+          Resumen Semanal
         </button>
         <button
           onClick={() => setActiveTab('monthly')}
@@ -179,7 +178,7 @@ export default function Progreso({ config, allLogs, todayWeight, onUpdateWeight,
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          Últimos 30 días
+          Resumen Mensual
         </button>
       </div>
 
@@ -452,7 +451,7 @@ export default function Progreso({ config, allLogs, todayWeight, onUpdateWeight,
             <span className="text-[9px] text-slate-400 font-mono uppercase tracking-widest block mb-1">ENTRENAMIENTOS REALIZADOS:</span>
             <div className="text-lg font-black font-mono text-slate-105 flex items-baseline gap-1 my-1">
               {totalWorkouts}
-              <span className="text-[9px] font-normal text-slate-500 font-mono">últimos {periodLabel}</span>
+              <span className="text-[9px] font-normal text-slate-500 font-mono">{activeTab === 'weekly' ? 'esta sem.' : 'este mes'}</span>
             </div>
             <span className="text-[9px] text-slate-500 font-mono uppercase tracking-widest block">
               Sesiones guardadas

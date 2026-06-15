@@ -110,7 +110,9 @@ export default function RecetasTab({
 
   // Adding single ingredient states inside form
   const [selectedProductId, setSelectedProductId] = useState('');
+  const [productSearchQuery, setProductSearchQuery] = useState('');
   const [ingredientQty, setIngredientQty] = useState('1');
+  const [ingredientMeasureMode, setIngredientMeasureMode] = useState<'servings' | 'grams'>('servings');
 
   // Multiplier state for quick adding portions from cards
   const [quickAddPortions, setQuickAddPortions] = useState<{ [recipeId: string]: string }>({});
@@ -124,6 +126,22 @@ export default function RecetasTab({
   const getTodaySeed = () => {
     const today = new Date();
     return today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+  };
+
+  const getGramReference = (serving?: string) => {
+    if (!serving) return null;
+    const trimmed = serving.trim();
+
+    // Allow plain numeric values like "100" to mean "100 grams".
+    if (/^\d+(?:[.,]\d+)?$/.test(trimmed)) {
+      const parsed = parseFloat(trimmed.replace(',', '.'));
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    }
+
+    const match = trimmed.match(/(\d+(?:[.,]\d+)?)\s*g/i);
+    if (!match) return null;
+    const parsed = parseFloat(match[1].replace(',', '.'));
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   };
 
   const getRecommendations = () => {
@@ -190,7 +208,9 @@ export default function RecetasTab({
     setIngredientsList([]);
     setTag('fit');
     setSelectedProductId(products[0]?.id || '');
+    setProductSearchQuery('');
     setIngredientQty('1');
+    setIngredientMeasureMode('servings');
     setIsFormOpen(true);
   };
 
@@ -202,7 +222,9 @@ export default function RecetasTab({
     setIngredientsList(recipe.ingredients);
     setTag(recipe.tag || 'fit');
     setSelectedProductId(products[0]?.id || '');
+    setProductSearchQuery('');
     setIngredientQty('1');
+    setIngredientMeasureMode('servings');
     setIsFormOpen(true);
   };
 
@@ -214,13 +236,20 @@ export default function RecetasTab({
     const prod = products.find(p => p.id === selectedProductId);
     if (!prod) return;
 
+    let normalizedServings = qty;
+    if (ingredientMeasureMode === 'grams') {
+      const gramReference = getGramReference(prod.servingName);
+      if (!gramReference) return;
+      normalizedServings = qty / gramReference;
+    }
+
     // Check if ingredient already added, then combine, else add new
     const existingIndex = ingredientsList.findIndex(ing => ing.productId === selectedProductId);
     if (existingIndex >= 0) {
       const updated = [...ingredientsList];
       updated[existingIndex] = {
         ...updated[existingIndex],
-        servings: updated[existingIndex].servings + qty
+        servings: updated[existingIndex].servings + normalizedServings
       };
       setIngredientsList(updated);
     } else {
@@ -230,7 +259,7 @@ export default function RecetasTab({
         calories: prod.calories,
         protein: prod.protein,
         servingName: prod.servingName,
-        servings: qty
+        servings: normalizedServings
       };
       setIngredientsList([...ingredientsList, newIng]);
     }
@@ -311,6 +340,14 @@ export default function RecetasTab({
   );
 
   const recs = getRecommendations();
+  const selectedProduct = products.find((p) => p.id === selectedProductId);
+  const filteredProductsForRecipe = products
+    .filter((product) =>
+      product.name.toLowerCase().includes(productSearchQuery.toLowerCase()),
+    )
+    .slice(0, 8);
+  const selectedProductGramReference = getGramReference(selectedProduct?.servingName);
+  const gramsModeUnavailable = ingredientMeasureMode === 'grams' && !selectedProductGramReference;
 
   // Helper helper to calculate recipe-wide specs
   const getRecipePortionMacros = (rec: Recipe) => {
@@ -521,48 +558,120 @@ export default function RecetasTab({
 
                 {/* Add Ingredient Section */}
                 <div className="bg-slate-950 p-4 border border-slate-800 rounded-none">
-                  <label className="block text-[10px] text-lime-400 font-bold font-mono uppercase tracking-wider mb-2">Componer plato: Seleccionar producto</label>
+                  <label className="block text-[10px] text-lime-400 font-bold font-mono uppercase tracking-wider mb-2">Componer plato: Buscar producto</label>
                   
                   {products.length === 0 ? (
                     <p className="text-xs text-slate-500 font-mono">No tienes productos creados. Añade primero ingredientes base en la pestaña "Alimentos".</p>
                   ) : (
-                    <div className="flex flex-col sm:flex-row gap-3 items-stretch">
-                      <div className="flex-1">
-                        <select
-                          value={selectedProductId}
-                          onChange={(e) => setSelectedProductId(e.target.value)}
-                          className="w-full h-10 px-3 bg-slate-900 border border-slate-850 text-slate-200 text-xs focus:outline-none"
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIngredientMeasureMode('servings')}
+                          className={`py-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider border transition ${
+                            ingredientMeasureMode === 'servings'
+                              ? 'bg-lime-400 border-lime-400 text-slate-950'
+                              : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
+                          }`}
                         >
-                          <option value="" disabled>Selecciona un alimento base...</option>
-                          {products.map(p => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} ({p.calories} Kcal / {p.protein}g P)
-                            </option>
-                          ))}
-                        </select>
+                          Cantidad
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIngredientMeasureMode('grams')}
+                          className={`py-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider border transition ${
+                            ingredientMeasureMode === 'grams'
+                              ? 'bg-lime-400 border-lime-400 text-slate-950'
+                              : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
+                          }`}
+                        >
+                          Gramos
+                        </button>
                       </div>
 
-                      <div className="w-full sm:w-28 flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-slate-455 uppercase font-black">Cant:</span>
-                        <input
-                          type="number"
-                          step="0.05"
-                          min="0.05"
-                          placeholder="e.g. 1.25"
-                          value={ingredientQty}
-                          onChange={(e) => setIngredientQty(e.target.value)}
-                          className="w-full h-10 bg-slate-900 border border-slate-850 text-center text-xs font-mono text-slate-100"
-                        />
+                      <div className="flex flex-col sm:flex-row gap-3 items-stretch">
+                        <div className="flex-1 space-y-2">
+                          <div className="relative">
+                            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+                            <input
+                              type="text"
+                              value={productSearchQuery}
+                              onChange={(e) => setProductSearchQuery(e.target.value)}
+                              placeholder="Buscar alimento base..."
+                              className="w-full pl-9 pr-4 py-2 bg-slate-900 border border-slate-800 rounded-none text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lime-400"
+                            />
+                          </div>
+
+                          {selectedProduct && (
+                            <div className="border border-lime-400/30 bg-lime-400/5 px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-slate-200">
+                              Seleccionado: <span className="text-lime-400 font-bold">{selectedProduct.name}</span> ({selectedProduct.calories} kcal / {selectedProduct.protein}g prot / {selectedProduct.servingName || 'unidad'})
+                            </div>
+                          )}
+
+                          {productSearchQuery.trim() && (
+                            <div className="max-h-48 overflow-y-auto border border-slate-800 bg-slate-900">
+                              {filteredProductsForRecipe.length === 0 ? (
+                                <div className="px-3 py-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                                  Sin resultados
+                                </div>
+                              ) : (
+                                filteredProductsForRecipe.map((product) => (
+                                  <button
+                                    key={product.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedProductId(product.id);
+                                      setProductSearchQuery('');
+                                    }}
+                                    className={`w-full text-left px-3 py-2 border-b border-slate-800 last:border-b-0 text-xs transition ${
+                                      selectedProductId === product.id
+                                        ? 'bg-lime-400/10 text-lime-400'
+                                        : 'text-slate-200 hover:bg-slate-800'
+                                    }`}
+                                  >
+                                    <span className="block font-bold">{product.name}</span>
+                                    <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                                      {product.calories} kcal | {product.protein}g prot | {product.servingName || 'unidad'}
+                                    </span>
+                                  </button>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="w-full sm:w-28 flex items-center gap-2">
+                          <span className="text-[10px] font-mono text-slate-455 uppercase font-black">
+                            {ingredientMeasureMode === 'grams' ? 'Gr:' : 'Cant:'}
+                          </span>
+                          <input
+                            type="number"
+                            step="0.05"
+                            min="0.05"
+                            placeholder={ingredientMeasureMode === 'grams' ? '150' : '1.25'}
+                            value={ingredientQty}
+                            onChange={(e) => setIngredientQty(e.target.value)}
+                            className="w-full h-10 bg-slate-900 border border-slate-850 text-center text-xs font-mono text-slate-100"
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleAddIngredient}
+                          disabled={!selectedProductId || gramsModeUnavailable}
+                          className="h-10 px-4 bg-slate-900 hover:bg-lime-400 text-slate-300 hover:text-slate-950 disabled:opacity-40 disabled:hover:bg-slate-900 disabled:hover:text-slate-300 font-mono font-bold uppercase text-[10px] tracking-widest border border-slate-800 hover:border-lime-400 transition"
+                        >
+                          + Añadir
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={handleAddIngredient}
-                        disabled={!selectedProductId}
-                        className="h-10 px-4 bg-slate-900 hover:bg-lime-400 text-slate-300 hover:text-slate-950 font-mono font-bold uppercase text-[10px] tracking-widest border border-slate-800 hover:border-lime-400 transition"
-                      >
-                        + Añadir
-                      </button>
+                      <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                        {ingredientMeasureMode === 'grams'
+                          ? selectedProductGramReference
+                            ? `Conversión activa: ${selectedProductGramReference}g = 1 porción base de ${selectedProduct.name}.`
+                            : 'Este producto no tiene una medida base en gramos. Cambia a cantidad o usa un producto con base tipo 100g.'
+                          : 'Cantidad usa la porción base guardada del producto.'}
+                      </p>
                     </div>
                   )}
                 </div>

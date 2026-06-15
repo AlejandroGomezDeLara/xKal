@@ -4,7 +4,7 @@ android {
     namespace "com.xkal.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.xkal.app"
+        applicationId "com.xkal.pro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
