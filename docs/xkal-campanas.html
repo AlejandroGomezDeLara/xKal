@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>xKal Pro - Dossier para Campanas</title>
+    <style>
+      :root {
+        --bg: #07111f;
+        --panel: #0f1c30;
+        --panel-2: #13233b;
+        --text: #e8edf5;
+        --muted: #8da0b8;
+        --accent: #b7ff00;
+        --accent-dark: #182200;
+        --border: #22324b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(183, 255, 0, 0.13), transparent 22%),
+          linear-gradient(180deg, #07111f 0%, #0a1424 100%);
+        color: var(--text);
+      }
+
+      .page {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 40px 36px 56px;
+      }
+
+      .hero {
+        border: 1px solid var(--border);
+        background: linear-gradient(135deg, rgba(183, 255, 0, 0.08), rgba(19, 35, 59, 0.92));
+        padding: 28px;
+        margin-bottom: 24px;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        padding: 6px 10px;
+        background: var(--accent-dark);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 40px;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.5;
+        color: var(--muted);
+        max-width: 720px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 18px;
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        background: rgba(15, 28, 48, 0.92);
+        padding: 20px;
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+
+      p {
+        margin: 0 0 10px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+      }
+
+      li {
+        margin: 0 0 8px;
+        line-height: 1.45;
+      }
+
+      .highlight {
+        color: var(--text);
+        font-weight: 700;
+      }
+
+      .full {
+        margin-bottom: 18px;
+      }
+
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .pill {
+        border: 1px solid var(--border);
+        padding: 8px 10px;
+        font-size: 12px;
+        color: var(--text);
+        background: rgba(19, 35, 59, 0.85);
+      }
+
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .kpi {
+        border: 1px solid var(--border);
+        background: rgba(8, 18, 31, 0.85);
+        padding: 14px;
+      }
+
+      .kpi strong {
+        display: block;
+        font-size: 26px;
+        color: var(--accent);
+        margin-bottom: 4px;
+      }
+
+      .small {
+        font-size: 12px;
+      }
+
+      .footer {
+        margin-top: 26px;
+        font-size: 12px;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+        padding-top: 16px;
+      }
+
+      .visual-frame {
+        border: 1px solid var(--border);
+        background: rgba(8, 18, 31, 0.85);
+        overflow: hidden;
+      }
+
+      .visual-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .visual-caption {
+        padding: 12px 14px;
+        font-size: 12px;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+      }
+
+      @media print {
+        body {
+          background: #fff;
+          color: #111;
+        }
+
+        .page {
+          max-width: none;
+          padding: 18mm 16mm;
+        }
+
+        .hero,
+        .card,
+        .kpi {
+          background: #fff;
+          border-color: #cdd6e2;
+        }
+
+        .subtitle,
+        p,
+        ul,
+        li,
+        .footer {
+          color: #364152;
+        }
+
+        .pill {
+          border-color: #cdd6e2;
+          background: #f7f9fc;
+          color: #111;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <div class="eyebrow">Dossier de Marketing</div>
+        <h1>xKal Pro</h1>
+        <p class="subtitle">
+          App móvil de nutrición y entrenamiento pensada para usuarios que quieren
+          <span class="highlight">controlar calorías, proteínas, peso, pasos y entrenos</span>
+          sin fricción y con una interfaz intensa, moderna y directa.
+        </p>
+        <div class="pill-row">
+          <div class="pill">Fitness</div>
+          <div class="pill">Nutrición</div>
+          <div class="pill">Hábitos</div>
+          <div class="pill">Seguimiento diario</div>
+          <div class="pill">Look & feel premium</div>
+        </div>
+      </section>
+
+      <section class="visual-frame full">
+        <img src="./assets/hero-visual.png" alt="Visual hero de marketing de xKal Pro" />
+        <div class="visual-caption">
+          Visual principal de marca: estética fitness-tech premium, interfaz oscura, acentos lima y sensación de control, progreso y disciplina.
+        </div>
+      </section>
+
+      <section class="card full">
+        <h2>Qué es la app</h2>
+        <p>
+          xKal Pro es una app enfocada en el seguimiento diario de objetivos físicos. Permite
+          registrar comidas, recetas, proteínas, pasos, peso y entrenamientos desde una misma experiencia.
+        </p>
+        <p>
+          La propuesta se apoya en dos ideas fuertes:
+          <span class="highlight">control claro</span> y
+          <span class="highlight">motivación visual</span>.
+          No busca parecer una hoja de cálculo; busca que el usuario sienta progreso real cada vez que entra.
+        </p>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>Problema que resuelve</h2>
+          <ul>
+            <li>Muchos usuarios no siguen su dieta porque registrar datos suele ser pesado o aburrido.</li>
+            <li>Hay apps muy técnicas y frías, o demasiado genéricas y poco orientadas al rendimiento.</li>
+            <li>El usuario quiere ver rápido si va bien hoy, esta semana y este mes.</li>
+            <li>Necesita una herramienta que una nutrición, entrenamiento y hábitos en una sola app.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h2>Propuesta de valor</h2>
+          <ul>
+            <li>Registro rápido de comidas y recetas predefinidas.</li>
+            <li>Control diario de calorías y proteínas con feedback visual fuerte.</li>
+            <li>Seguimiento de peso, pasos y entrenamientos en el mismo flujo.</li>
+            <li>Experiencia estética fitness-tech con sensación premium y enfocada a resultados.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>Público objetivo</h2>
+          <ul>
+            <li>Hombres y mujeres entre 20 y 40 años interesados en mejorar físico y hábitos.</li>
+            <li>Usuarios de gimnasio, recomposición corporal, definición o ganancia muscular.</li>
+            <li>Personas que ya han probado apps de calorías pero las abandonan por complejidad o aburrimiento.</li>
+            <li>Usuarios que valoran diseño potente y sensación de progreso visible.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h2>Posicionamiento</h2>
+          <ul>
+            <li>No es solo un contador de calorías.</li>
+            <li>Es un panel de control personal para físico, rendimiento y adherencia.</li>
+            <li>La marca transmite disciplina, claridad y energía.</li>
+            <li>El tono ideal de comunicación es directo, ambicioso y sin postureo vacío.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="card full">
+        <h2>Dirección visual para campañas</h2>
+        <p>
+          La identidad visual de xKal Pro debe apoyarse en una combinación muy reconocible:
+          <span class="highlight">negro profundo, grafito, brillo ácido lima y contraste duro</span>.
+          La sensación general tiene que ser premium, enfocada y atlética.
+        </p>
+        <ul>
+          <li>Visual language: brutalist fitness-tech, interfaces oscuras, datos claros y foco en rendimiento.</li>
+          <li>Paleta central: lima neón, negro, grafito, acero y fondos con profundidad contenida.</li>
+          <li>Mood: disciplina, control, constancia, progreso medible.</li>
+          <li>Evitar: colores pastel, estética wellness suave, stock genérico o look demasiado “app genérica”.</li>
+        </ul>
+      </section>
+
+      <section class="grid">
+        <article class="visual-frame">
+          <img src="./assets/lifestyle-visual.png" alt="Visual lifestyle para campañas de xKal Pro" />
+          <div class="visual-caption">
+            Referencia lifestyle: usuario real, gimnasio premium, foco en uso post-entreno y relación directa entre esfuerzo y control del progreso.
+          </div>
+        </article>
+
+        <article class="visual-frame">
+          <img src="./assets/social-visual.png" alt="Visual static ad para campañas de xKal Pro" />
+          <div class="visual-caption">
+            Referencia static ad: composición agresiva, UI protagonista, métricas visibles y branding lima/negro para anuncios en Meta, TikTok o display.
+          </div>
+        </article>
+      </section>
+
+      <section class="card full">
+        <h2>Funciones clave a comunicar</h2>
+        <div class="grid">
+          <div>
+            <h3>Inicio</h3>
+            <p>Panel con calorías restantes, proteína consumida y progreso acumulado del día.</p>
+            <h3>Comidas y recetas</h3>
+            <p>Catálogo de alimentos, recetas guardadas y registro rápido de porciones repetidas.</p>
+          </div>
+          <div>
+            <h3>Entrenamiento</h3>
+            <p>Rutinas, ejercicios, sesiones guardadas y tracking del entreno diario.</p>
+            <h3>Progreso</h3>
+            <p>Resumen semanal y mensual real con peso, adherencia, calorías, pasos y consistencia.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card full">
+        <h2>Ángulos creativos para campañas</h2>
+        <ul>
+          <li><span class="highlight">“Deja de improvisar tu físico”</span>: foco en control y claridad diaria.</li>
+          <li><span class="highlight">“Tu progreso se ve”</span>: foco en feedback visual, métricas y motivación.</li>
+          <li><span class="highlight">“Una sola app para comer, entrenar y medir”</span>: foco en simplicidad.</li>
+          <li><span class="highlight">“Más adherencia, menos caos”</span>: foco en constancia y hábito.</li>
+          <li><span class="highlight">“Fitness serio con diseño potente”</span>: foco en diferenciación visual.</li>
+        </ul>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>Mensajes / hooks</h2>
+          <ul>
+            <li>Controla tu dieta sin complicarte.</li>
+            <li>Registra tus comidas en segundos.</li>
+            <li>Ve si hoy vas bien o te estás desviando.</li>
+            <li>Convierte tu objetivo físico en datos diarios claros.</li>
+            <li>La app que une calorías, proteínas, pasos y entreno.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h2>Claims recomendados</h2>
+          <ul>
+            <li>Todo tu progreso en un solo sitio.</li>
+            <li>Más control. Más adherencia. Más resultados.</li>
+            <li>Tu físico no mejora por intuición, mejora por seguimiento.</li>
+            <li>Diseñada para gente que se lo toma en serio.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="card full">
+        <h2>Ideas de piezas publicitarias</h2>
+        <ul>
+          <li>UGC corto mostrando el panel de “kcal restantes” y la sensación de control al final del día.</li>
+          <li>Creatividad comparativa: “seguir dieta en notas / seguir dieta con xKal Pro”.</li>
+          <li>Vídeo con rutina real: desayuno, entreno, pasos, peso y cierre con resumen semanal.</li>
+          <li>Static ads con el estilo lima/negro y copys muy directos orientados a definición o recomposición.</li>
+          <li>Campañas de retargeting centradas en constancia: “si ya entrenas, también tienes que medir”.</li>
+        </ul>
+      </section>
+
+      <section class="card full">
+        <h2>KPIs de campaña sugeridos</h2>
+        <div class="kpis">
+          <div class="kpi">
+            <strong>CTR</strong>
+            <div class="small">Medir gancho creativo y mensaje inicial.</div>
+          </div>
+          <div class="kpi">
+            <strong>CPI</strong>
+            <div class="small">Controlar coste de instalación.</div>
+          </div>
+          <div class="kpi">
+            <strong>Registros</strong>
+            <div class="small">Validar activación inicial.</div>
+          </div>
+          <div class="kpi">
+            <strong>D7</strong>
+            <div class="small">Medir retención y adherencia real.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card full">
+        <h2>Resumen para agencia / trafficker</h2>
+        <p>
+          xKal Pro debe venderse como una herramienta de
+          <span class="highlight">control físico diario</span>,
+          no solo como otra app de conteo. Su valor está en la combinación de utilidad real,
+          motivación visual y enfoque fitness premium.
+        </p>
+        <p>
+          La comunicación ideal mezcla
+          <span class="highlight">ambición</span>,
+          <span class="highlight">claridad</span> y
+          <span class="highlight">sensación de progreso</span>.
+          El usuario debe pensar: “esto me ayuda a cumplir lo que ya quiero hacer”.
+        </p>
+      </section>
+
+      <div class="footer">
+        Documento generado para presentar xKal Pro a Google Pomelli / equipo de campañas.
+        Enfoque: explicación comercial, posicionamiento y ángulos de adquisición.
+      </div>
+    </main>
+  </body>
+</html>
