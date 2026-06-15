@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'motion/react';
-import { Plus, Search, Trash2, Edit3, Check, Sparkles, PlusCircle, AlertCircle, ShoppingBag, Info } from 'lucide-react';
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Plus, Search, Trash2, Edit3, PlusCircle, ShoppingBag, X } from 'lucide-react';
 import { Product, Recipe, RecipeIngredient, UserConfig } from '../types';
 import RecetasTab from './RecetasTab';
 
@@ -46,14 +46,6 @@ export default function Productos({
   const [protein, setProtein] = useState('');
   const [servingName, setServingName] = useState('');
 
-  const formRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isFormOpen && formRef.current) {
-      formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [isFormOpen]);
-
   // Servings picker for quick add
   const [quickAddServings, setQuickAddServings] = useState<{ [productId: string]: string }>({});
 
@@ -87,23 +79,11 @@ export default function Productos({
     const prot = parseFloat(protein) || 0;
 
     if (editingProduct) {
-      onUpdateProduct({
-        ...editingProduct,
-        name,
-        calories: kcal,
-        protein: prot,
-        servingName: servingName || 'unidad'
-      });
+      onUpdateProduct({ ...editingProduct, name, calories: kcal, protein: prot, servingName: servingName || 'unidad' });
     } else {
       onCreateProduct(name, kcal, prot, servingName || 'unidad');
     }
-
-    setIsFormOpen(false);
-    setName('');
-    setCalories('');
-    setProtein('');
-    setServingName('');
-    setEditingProduct(null);
+    closeForm();
   };
 
   const handleAddToday = (product: Product) => {
@@ -119,9 +99,117 @@ export default function Productos({
     }));
   };
 
+  const closeForm = () => {
+    setIsFormOpen(false);
+    setName('');
+    setCalories('');
+    setProtein('');
+    setServingName('');
+    setEditingProduct(null);
+  };
+
   return (
     <div className="space-y-6">
-      
+
+      {/* Modal: Create / Edit product */}
+      <AnimatePresence>
+        {isFormOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center"
+            onClick={closeForm}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={{ duration: 0.15 }}
+              className="w-full max-w-lg bg-slate-900 border border-slate-800 shadow-2xl"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="p-4 border-b border-slate-800 flex justify-between items-center">
+                <h3 className="font-bold font-mono text-xs uppercase tracking-wider text-slate-100">
+                  {editingProduct ? 'Editar alimento' : 'Nuevo alimento'}
+                </h3>
+                <button onClick={closeForm} className="text-slate-500 hover:text-slate-200 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="p-4 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Nombre</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. filete de ternera"
+                      value={name}
+                      onChange={e => setName(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-lime-400"
+                      required
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Porción base</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. 100g, unidad, cucharada"
+                      value={servingName}
+                      onChange={e => setServingName(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-lime-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Calorías (kcal)</label>
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={calories}
+                      onChange={e => setCalories(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-lime-400"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Proteínas (g)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder="0"
+                      value={protein}
+                      onChange={e => setProtein(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-lime-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="px-4 py-2 bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400 hover:text-slate-200 transition cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-lime-400 hover:bg-lime-300 text-slate-950 font-black text-xs uppercase tracking-wider transition cursor-pointer"
+                  >
+                    {editingProduct ? 'Guardar cambios' : 'Crear alimento'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Sleek Switch Selector Component */}
       <div className="grid grid-cols-2 bg-slate-950 p-1 border border-slate-800">
         <button
@@ -180,89 +268,6 @@ export default function Productos({
               Nuevo Alimento
             </button>
           </div>
-
-          {/* Form Dialog/Card */}
-          {isFormOpen && (
-            <motion.div
-              ref={formRef}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-slate-900 border border-slate-800 rounded-none p-5 shadow-2xl relative"
-            >
-              <h3 className="font-bold font-mono text-xs uppercase tracking-wider text-slate-100 mb-4">
-                {editingProduct ? 'EDITAR PRODUCTO PREDEFINIDO' : 'CREAR PRODUCTO PREDEFINIDO'}
-              </h3>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Nombre</label>
-                    <input
-                      type="text"
-                      placeholder="Ej. filete de ternera, queso batido"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-lime-400"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Medida/Porción base</label>
-                    <input
-                      type="text"
-                      placeholder="Ej. 100, unidad, cucharada"
-                      value={servingName}
-                      onChange={(e) => setServingName(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-lime-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Calorías por porción (kcal)</label>
-                    <input
-                      type="number"
-                      placeholder="Valor"
-                      value={calories}
-                      onChange={(e) => setCalories(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-lime-400"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Proteínas por porción (g)</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder="Valor"
-                      value={protein}
-                      onChange={(e) => setProtein(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-lime-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsFormOpen(false)}
-                    className="px-4 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-none text-xs font-mono font-bold uppercase tracking-widest text-slate-400"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-lime-400 hover:bg-lime-300 text-slate-950 font-black rounded-none text-xs uppercase tracking-wider"
-                  >
-                    {editingProduct ? 'Guardar Cambios' : 'Crear Producto'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          )}
 
           {/* Catalog Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -344,16 +349,6 @@ export default function Productos({
             )}
           </div>
 
-          {/* Info card helpers */}
-          <div className="bg-slate-950/80 p-4 rounded-none border border-slate-900 flex gap-3 items-start">
-            <Info className="w-5 h-5 text-lime-400 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <h5 className="text-[10px] font-mono uppercase tracking-wider font-bold text-slate-200">¿Cómo funcionan los productos predefinidos?</h5>
-              <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
-                Puedes predefinir los ingredientes y comidas que repites con frecuencia. Al añadirlos a tu diario desde el panel "Inicio" o desde aquí, simplemente multiplicas las raciones que consumes para calcular las calorías reales exactas instantáneamente.
-              </p>
-            </div>
-          </div>
         </div>
       )}
     </div>

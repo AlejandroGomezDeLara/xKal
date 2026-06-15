@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Plus, Trash2, Apple, Flame, Trophy, Calculator, Search, Check, Utensils, Footprints, Info } from 'lucide-react';
+import { Plus, Trash2, Apple, Flame, Trophy, Search, Utensils, Info, X } from 'lucide-react';
 import { Product, LogEntry, UserConfig, Recipe, DailyLog } from '../types';
 
 interface InicioProps {
@@ -26,25 +26,21 @@ export default function Inicio({
   logs = [],
   onShowToast
 }: InicioProps) {
-  // Navigation inside screen
+  // Modal state
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [showCustomAdd, setShowCustomAdd] = useState(false);
 
-  // Custom meal input form
+  // Custom entry
   const [customName, setCustomName] = useState('');
   const [customCalories, setCustomCalories] = useState('');
   const [customProtein, setCustomProtein] = useState('');
-  const [customServings, setCustomServings] = useState('1');
 
-  // Quick product search & count
+  // Unified search
   const [searchQuery, setSearchQuery] = useState('');
-  const [quickAddType, setQuickAddType] = useState<'alimentos' | 'recetas'>('alimentos');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [productMeasureMode, setProductMeasureMode] = useState<'servings' | 'grams'>('servings');
   const [productServings, setProductServings] = useState('1');
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
-  const [recipeMeasureMode, setRecipeMeasureMode] = useState<'servings' | 'grams'>('servings');
   const [recipeServings, setRecipeServings] = useState('1');
 
   // Calorie calculation
@@ -109,63 +105,21 @@ export default function Inicio({
     r.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const getGramReference = (serving?: string) => {
-    if (!serving) return null;
-    const trimmed = serving.trim();
-
-    if (/^\d+(?:[.,]\d+)?$/.test(trimmed)) {
-      const parsed = parseFloat(trimmed.replace(',', '.'));
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-    }
-
-    const match = trimmed.match(/(\d+(?:[.,]\d+)?)\s*g/i);
-    if (!match) return null;
-
-    const parsed = parseFloat(match[1].replace(',', '.'));
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-  };
-
   const handleCustomAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customName || !customCalories) return;
-    
-    const kcal = parseFloat(customCalories);
-    const prot = parseFloat(customProtein) || 0;
-    const servs = parseFloat(customServings) || 1;
-
-    onAddEntry(
-      customName,
-      Math.round(kcal * servs),
-      Math.round(prot * servs),
-      servs
-    );
-
-    // Reset fields
+    onAddEntry(customName, Math.round(parseFloat(customCalories)), Math.round(parseFloat(customProtein) || 0), 1);
     setCustomName('');
     setCustomCalories('');
     setCustomProtein('');
-    setCustomServings('1');
     setShowCustomAdd(false);
   };
 
   const handleProductAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProduct) return;
-
-    const quantity = parseFloat(productServings) || 1;
-    const gramReference = getGramReference(selectedProduct.servingName);
-    const servs = productMeasureMode === 'grams' && gramReference
-      ? quantity / gramReference
-      : quantity;
-
-    onAddEntry(
-      selectedProduct.name,
-      Math.round(selectedProduct.calories * servs),
-      Math.round(selectedProduct.protein * servs),
-      servs,
-      selectedProduct.id
-    );
-
+    const servs = parseFloat(productServings) || 1;
+    onAddEntry(selectedProduct.name, Math.round(selectedProduct.calories * servs), Math.round(selectedProduct.protein * servs), servs, selectedProduct.id);
     setSelectedProduct(null);
     setProductServings('1');
     setSearchQuery('');
@@ -175,15 +129,8 @@ export default function Inicio({
   const handleRecipeAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRecipe) return;
-
-    const quantity = parseFloat(recipeServings) || 1;
-    const gramReference = getGramReference(selectedRecipe.servingName);
-    const servs = recipeMeasureMode === 'grams' && gramReference
-      ? quantity / gramReference
-      : quantity;
-
+    const servs = parseFloat(recipeServings) || 1;
     onLogRecipe(selectedRecipe, servs);
-
     setSelectedRecipe(null);
     setRecipeServings('1');
     setSearchQuery('');
@@ -194,8 +141,9 @@ export default function Inicio({
     setShowQuickAdd(true);
     setShowCustomAdd(false);
     setShowAddMenu(false);
-    setProductMeasureMode('servings');
-    setRecipeMeasureMode('servings');
+    setSearchQuery('');
+    setSelectedProduct(null);
+    setSelectedRecipe(null);
   };
 
   const openCustomAdd = () => {
@@ -203,11 +151,6 @@ export default function Inicio({
     setShowQuickAdd(false);
     setShowAddMenu(false);
   };
-
-  const selectedProductGramReference = getGramReference(selectedProduct?.servingName);
-  const selectedRecipeGramReference = getGramReference(selectedRecipe?.servingName);
-  const productGramModeUnavailable = productMeasureMode === 'grams' && !selectedProductGramReference;
-  const recipeGramModeUnavailable = recipeMeasureMode === 'grams' && !selectedRecipeGramReference;
 
   return (
     <div className="space-y-6 relative pb-28">
@@ -445,395 +388,213 @@ export default function Inicio({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-slate-950/78 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
-            onClick={() => {
-              setShowQuickAdd(false);
-              setShowCustomAdd(false);
-              setSelectedProduct(null);
-              setSelectedRecipe(null);
-            }}
+            className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center"
+            onClick={() => { setShowQuickAdd(false); setShowCustomAdd(false); setSelectedProduct(null); setSelectedRecipe(null); }}
           >
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.98 }}
-              transition={{ duration: 0.18 }}
-              className="w-full max-w-lg max-h-[85vh] overflow-y-auto bg-slate-900 border border-slate-800 shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={{ duration: 0.15 }}
+              className="w-full max-w-lg max-h-[80vh] overflow-y-auto bg-slate-900 border border-slate-800 shadow-2xl"
+              onClick={e => e.stopPropagation()}
             >
+              {/* Quick add: unified search */}
               {showQuickAdd && (
-                <div className="p-5 space-y-4">
+                <div className="p-4 space-y-3">
                   <div className="flex justify-between items-center">
-                    <h3 className="font-bold font-mono text-xs uppercase tracking-wider text-slate-100">REGISTRAR GUARDADO</h3>
-                    <button 
-                      onClick={() => { 
-                        setShowQuickAdd(false); 
-                        setSelectedProduct(null); 
-                        setSelectedRecipe(null);
-                      }}
-                      className="text-[10px] font-mono uppercase tracking-widest text-slate-400 hover:text-slate-200"
-                    >
-                      Cerrar
+                    <h3 className="font-bold font-mono text-xs uppercase tracking-wider text-slate-100">Añadir alimento</h3>
+                    <button onClick={() => { setShowQuickAdd(false); setSelectedProduct(null); setSelectedRecipe(null); }} className="text-slate-500 hover:text-slate-200 cursor-pointer">
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 p-0.5 bg-slate-950 border border-slate-850">
-                    <button
-                      type="button"
-                      onClick={() => { setQuickAddType('alimentos'); setSelectedProduct(null); setSelectedRecipe(null); }}
-                      className={`py-1.5 text-center text-[10px] font-mono font-bold uppercase transition cursor-pointer ${
-                        quickAddType === 'alimentos' ? 'bg-lime-400 text-slate-950 font-black' : 'text-slate-450 hover:text-slate-300'
-                      }`}
-                    >
-                      Alimentos
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setQuickAddType('recetas'); setSelectedProduct(null); setSelectedRecipe(null); }}
-                      className={`py-1.5 text-center text-[10px] font-mono font-bold uppercase transition cursor-pointer ${
-                        quickAddType === 'recetas' ? 'bg-lime-400 text-slate-950 font-black' : 'text-slate-450 hover:text-slate-300'
-                      }`}
-                    >
-                      Recetas ({recipes.length})
-                    </button>
-                  </div>
-
-                  <div className="relative">
-                    <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
-                    <input
-                      type="text"
-                      placeholder={quickAddType === 'alimentos' ? "Buscar alimento predefinido..." : "Buscar receta compuesta..."}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-none text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lime-400"
-                    />
-                  </div>
-
-                  {quickAddType === 'alimentos' && (
-                    <>
-                      {selectedProduct ? (
-                        <form onSubmit={handleProductAddSubmit} className="bg-slate-950 p-4 border border-slate-800 space-y-3">
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <h4 className="font-bold text-slate-150 text-xs uppercase tracking-wider">{selectedProduct.name}</h4>
-                              <p className="text-[10px] font-mono text-slate-400 mt-0.5">{selectedProduct.calories} kcal | {selectedProduct.protein}g prot (por {selectedProduct.servingName || 'porción'})</p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedProduct(null)}
-                              className="text-[10px] font-mono text-rose-450 hover:underline"
-                            >
-                              Cambiar
-                            </button>
+                  {/* Show selected item form */}
+                  {(selectedProduct || selectedRecipe) ? (
+                    selectedProduct ? (
+                      <form onSubmit={handleProductAddSubmit} className="space-y-3">
+                        <div className="flex justify-between items-center px-3 py-2.5 bg-slate-950 border border-lime-400/30">
+                          <div>
+                            <p className="font-bold text-slate-100 text-sm">{selectedProduct.name}</p>
+                            <p className="text-[10px] text-slate-400 font-mono">{selectedProduct.calories} kcal · {selectedProduct.protein}g prot / {selectedProduct.servingName || 'unidad'}</p>
                           </div>
-
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setProductMeasureMode('servings')}
-                              className={`py-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider border transition ${
-                                productMeasureMode === 'servings'
-                                  ? 'bg-lime-400 border-lime-400 text-slate-950'
-                                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
-                              }`}
-                            >
-                              Cantidad
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setProductMeasureMode('grams')}
-                              className={`py-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider border transition ${
-                                productMeasureMode === 'grams'
-                                  ? 'bg-lime-400 border-lime-400 text-slate-950'
-                                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
-                              }`}
-                            >
-                              Gramos
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <div className="flex-1">
-                              <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">
-                                {productMeasureMode === 'grams' ? 'Gramos' : 'Porciones'}
-                              </label>
-                              <input
-                                type="number"
-                                step="0.05"
-                                min="0.05"
-                                value={productServings}
-                                onChange={(e) => setProductServings(e.target.value)}
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-none text-xs font-mono text-slate-100 focus:outline-none focus:border-lime-400"
-                              />
-                            </div>
-                            <div className="pt-5 text-right flex-1">
-                              <span className="block text-[8px] text-slate-555 font-bold uppercase tracking-wider">TOTAL ESTIMADO</span>
-                              <span className="text-xs font-bold font-mono text-lime-400">
-                                {Math.round(
-                                  selectedProduct.calories * (
-                                    productMeasureMode === 'grams' && selectedProductGramReference
-                                      ? (parseFloat(productServings) || 0) / selectedProductGramReference
-                                      : (parseFloat(productServings) || 0)
-                                  )
-                                )} kcal / {Math.round(
-                                  selectedProduct.protein * (
-                                    productMeasureMode === 'grams' && selectedProductGramReference
-                                      ? (parseFloat(productServings) || 0) / selectedProductGramReference
-                                      : (parseFloat(productServings) || 0)
-                                  )
-                                )}g prot
-                              </span>
-                            </div>
-                          </div>
-
-                          <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
-                            {productMeasureMode === 'grams'
-                              ? selectedProductGramReference
-                                ? `Conversión activa: ${selectedProductGramReference}g = 1 porción base.`
-                                : 'Este producto no tiene una referencia clara en gramos.'
-                              : `Cantidad usa la porción base: ${selectedProduct.servingName || 'unidad'}.`}
-                          </p>
-
-                          <button
-                            type="submit"
-                            disabled={productGramModeUnavailable}
-                            className="w-full py-2 bg-lime-400 hover:bg-lime-300 disabled:opacity-40 disabled:hover:bg-lime-400 text-slate-950 rounded-none text-[10px] font-black uppercase tracking-wider transition cursor-pointer"
-                          >
-                            Confirmar y Registrar
+                          <button type="button" onClick={() => { setSelectedProduct(null); setSearchQuery(''); }} className="text-slate-500 hover:text-slate-300 cursor-pointer ml-2">
+                            <X className="w-4 h-4" />
                           </button>
-                        </form>
-                      ) : (
-                        <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                          {filteredProducts.length === 0 ? (
-                            <div className="text-center py-4 text-[11px] text-slate-500 font-mono uppercase">
-                              SÓLO PRODUCTOS PREDEFINIDOS. CRÉALOS EN LA PESTAÑA "PRODUCTOS".
-                            </div>
-                          ) : (
-                            filteredProducts.map(product => (
-                              <button
-                                key={product.id}
-                                type="button"
-                                onClick={() => { setSelectedProduct(product); setProductServings('1'); }}
-                                className="w-full p-2.5 bg-slate-950 hover:bg-slate-800/40 border border-slate-850 hover:border-slate-800 rounded-none text-left transition flex items-center justify-between pointer-events-auto"
-                              >
-                                <div>
-                                  <span className="font-bold text-slate-200 text-xs block">{product.name}</span>
-                                  <span className="text-[10px] text-slate-500">Porción: {product.servingName || '1 unidad'}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs px-2 py-0.5 bg-slate-900 border border-slate-800 text-lime-400 font-mono font-bold rounded-none">{product.calories} kcal</span>
-                                  <span className="text-xs px-2 py-0.5 bg-slate-900 border border-slate-800 text-slate-300 font-mono font-bold rounded-none">{product.protein}g</span>
-                                </div>
-                              </button>
-                            ))
-                          )}
                         </div>
-                      )}
-                    </>
-                  )}
 
-                  {quickAddType === 'recetas' && (
-                    <>
-                      {selectedRecipe ? (
-                        <form onSubmit={handleRecipeAddSubmit} className="bg-slate-950 p-4 border border-slate-800 space-y-3">
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <h4 className="font-bold text-slate-150 text-xs uppercase tracking-wider">{selectedRecipe.name}</h4>
-                              <p className="text-[10px] font-mono text-slate-400 mt-0.5">
-                                Dividido en {selectedRecipe.portions} {selectedRecipe.servingName || 'ración'}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedRecipe(null)}
-                              className="text-[10px] font-mono text-rose-450 hover:underline"
-                            >
-                              Cambiar
-                            </button>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1">
+                            <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Cantidad ({selectedProduct.servingName || 'porciones'})</label>
+                            <input
+                              type="number" step="any" min="0.01"
+                              value={productServings}
+                              onChange={e => setProductServings(e.target.value)}
+                              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 text-sm font-mono text-slate-100 focus:outline-none focus:border-lime-400"
+                              autoFocus
+                            />
                           </div>
-
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setRecipeMeasureMode('servings')}
-                              className={`py-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider border transition ${
-                                recipeMeasureMode === 'servings'
-                                  ? 'bg-lime-400 border-lime-400 text-slate-950'
-                                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
-                              }`}
-                            >
-                              Cantidad
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setRecipeMeasureMode('grams')}
-                              className={`py-2 text-center text-[10px] font-mono font-bold uppercase tracking-wider border transition ${
-                                recipeMeasureMode === 'grams'
-                                  ? 'bg-lime-400 border-lime-400 text-slate-950'
-                                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
-                              }`}
-                            >
-                              Gramos
-                            </button>
+                          <div className="text-right shrink-0">
+                            <span className="block text-[9px] text-slate-500 uppercase font-bold">Total</span>
+                            <span className="text-sm font-bold font-mono text-lime-400">
+                              {Math.round(selectedProduct.calories * (parseFloat(productServings) || 0))} kcal
+                            </span>
+                            <span className="block text-[10px] text-slate-400 font-mono">
+                              {Math.round(selectedProduct.protein * (parseFloat(productServings) || 0))}g prot
+                            </span>
                           </div>
+                        </div>
 
-                          <div className="flex items-center gap-3">
-                            <div className="flex-1">
-                              <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">
-                                {recipeMeasureMode === 'grams' ? 'Gramos' : 'Ración Consumida'}
-                              </label>
-                              <input
-                                type="number"
-                                step="0.01"
-                                min="0.1"
-                                value={recipeServings}
-                                onChange={(e) => setRecipeServings(e.target.value)}
-                                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-none text-xs font-mono text-slate-100 focus:outline-none focus:border-lime-400"
-                              />
-                            </div>
-                            <div className="pt-5 text-right flex-1 col-span-2">
-                              <span className="block text-[8px] text-slate-555 font-bold uppercase tracking-wider">ESTIMACIÓN LOGGADA</span>
-                              <span className="text-xs font-bold font-mono text-lime-400">
-                                {Math.round(
-                                  (selectedRecipe.ingredients.reduce((sum, i) => sum + (i.calories * i.servings), 0) / selectedRecipe.portions) * (
-                                    recipeMeasureMode === 'grams' && selectedRecipeGramReference
-                                      ? (parseFloat(recipeServings) || 0) / selectedRecipeGramReference
-                                      : (parseFloat(recipeServings) || 0)
-                                  )
-                                )} kcal / {Math.round(
-                                  (selectedRecipe.ingredients.reduce((sum, i) => sum + (i.protein * i.servings), 0) / selectedRecipe.portions) * (
-                                    recipeMeasureMode === 'grams' && selectedRecipeGramReference
-                                      ? (parseFloat(recipeServings) || 0) / selectedRecipeGramReference
-                                      : (parseFloat(recipeServings) || 0)
-                                  )
-                                )}g prot
-                              </span>
-                            </div>
+                        <button type="submit" className="w-full py-2.5 bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-black uppercase tracking-wider transition cursor-pointer">
+                          Añadir al diario
+                        </button>
+                      </form>
+                    ) : selectedRecipe ? (
+                      <form onSubmit={handleRecipeAddSubmit} className="space-y-3">
+                        <div className="flex justify-between items-center px-3 py-2.5 bg-slate-950 border border-lime-400/30">
+                          <div>
+                            <p className="font-bold text-slate-100 text-sm">{selectedRecipe.name}</p>
+                            <p className="text-[10px] text-slate-400 font-mono">
+                              {Math.round(selectedRecipe.ingredients.reduce((s,i)=>s+i.calories*i.servings,0)/selectedRecipe.portions)} kcal / {selectedRecipe.servingName || 'ración'}
+                            </p>
                           </div>
-
-                          <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
-                            {recipeMeasureMode === 'grams'
-                              ? selectedRecipeGramReference
-                                ? `Conversión activa: ${selectedRecipeGramReference}g = 1 ${selectedRecipe.servingName || 'ración'}.`
-                                : 'Esta receta no tiene una referencia clara en gramos.'
-                              : `Cantidad usa la unidad base de la receta: ${selectedRecipe.servingName || 'ración'}.`}
-                          </p>
-
-                          <button
-                            type="submit"
-                            disabled={recipeGramModeUnavailable}
-                            className="w-full py-2 bg-lime-400 hover:bg-lime-300 disabled:opacity-40 disabled:hover:bg-lime-400 text-slate-950 rounded-none text-[10px] font-black uppercase tracking-wider transition cursor-pointer"
-                          >
-                            Confirmar y Registrar Plato
+                          <button type="button" onClick={() => { setSelectedRecipe(null); setSearchQuery(''); }} className="text-slate-500 hover:text-slate-300 cursor-pointer ml-2">
+                            <X className="w-4 h-4" />
                           </button>
-                        </form>
-                      ) : (
-                        <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                          {filteredRecipes.length === 0 ? (
-                            <div className="text-center py-4 text-[11px] text-slate-500 font-mono uppercase">
-                              SÓLO RECETAS COMPUESTAS. CRÉALAS EN LA PESTAÑA "PRODUCTOS &gt; RECETAS".
-                            </div>
-                          ) : (
-                            filteredRecipes.map(recipe => {
-                              const recipeCals = Math.round(
-                                recipe.ingredients.reduce((sum, ing) => sum + (ing.calories * ing.servings), 0) / recipe.portions
-                              );
-                              const recipeProts = Math.round(
-                                recipe.ingredients.reduce((sum, ing) => sum + (ing.protein * ing.servings), 0) / recipe.portions
-                              );
-                              return (
-                                <button
-                                  key={recipe.id}
-                                  type="button"
-                                  onClick={() => { setSelectedRecipe(recipe); setRecipeServings('1'); }}
-                                  className="w-full p-2.5 bg-slate-950 hover:bg-slate-800/40 border border-slate-850 hover:border-slate-800 rounded-none text-left transition flex items-center justify-between pointer-events-auto"
-                                >
-                                  <div>
-                                    <span className="font-bold text-slate-200 text-xs block">{recipe.name}</span>
-                                    <span className="text-[10px] text-slate-500">Por {recipe.servingName || 'ración'} (rinde {recipe.portions})</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs px-2 py-0.5 bg-slate-900 border border-slate-800 text-lime-400 font-mono font-bold rounded-none">{recipeCals} kcal</span>
-                                    <span className="text-xs px-2 py-0.5 bg-slate-900 border border-slate-800 text-slate-300 font-mono font-bold rounded-none">{recipeProts}g</span>
-                                  </div>
-                                </button>
-                              );
-                            })
-                          )}
                         </div>
-                      )}
+
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1">
+                            <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Raciones ({selectedRecipe.servingName || 'ración'})</label>
+                            <input
+                              type="number" step="any" min="0.01"
+                              value={recipeServings}
+                              onChange={e => setRecipeServings(e.target.value)}
+                              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 text-sm font-mono text-slate-100 focus:outline-none focus:border-lime-400"
+                              autoFocus
+                            />
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="block text-[9px] text-slate-500 uppercase font-bold">Total</span>
+                            <span className="text-sm font-bold font-mono text-lime-400">
+                              {Math.round(selectedRecipe.ingredients.reduce((s,i)=>s+i.calories*i.servings,0)/selectedRecipe.portions*(parseFloat(recipeServings)||0))} kcal
+                            </span>
+                            <span className="block text-[10px] text-slate-400 font-mono">
+                              {Math.round(selectedRecipe.ingredients.reduce((s,i)=>s+i.protein*i.servings,0)/selectedRecipe.portions*(parseFloat(recipeServings)||0))}g prot
+                            </span>
+                          </div>
+                        </div>
+
+                        <button type="submit" className="w-full py-2.5 bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-black uppercase tracking-wider transition cursor-pointer">
+                          Añadir al diario
+                        </button>
+                      </form>
+                    ) : null
+                  ) : (
+                    <>
+                      {/* Unified search */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+                        <input
+                          type="text"
+                          placeholder="Buscar alimento o receta..."
+                          value={searchQuery}
+                          onChange={e => setSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lime-400"
+                          autoFocus
+                        />
+                      </div>
+
+                      <div className="max-h-56 overflow-y-auto divide-y divide-slate-800 border border-slate-800">
+                        {/* Products */}
+                        {filteredProducts.map(product => (
+                          <button
+                            key={product.id}
+                            type="button"
+                            onClick={() => { setSelectedProduct(product); setProductServings('1'); }}
+                            className="w-full p-3 bg-slate-950 hover:bg-slate-800 text-left transition flex items-center justify-between"
+                          >
+                            <div>
+                              <span className="font-bold text-slate-200 text-sm block">{product.name}</span>
+                              <span className="text-[10px] text-slate-500 font-mono">{product.servingName || 'unidad'}</span>
+                            </div>
+                            <span className="text-xs font-bold font-mono text-lime-400 shrink-0">{product.calories} kcal</span>
+                          </button>
+                        ))}
+
+                        {/* Recipes */}
+                        {filteredRecipes.map(recipe => {
+                          const cal = Math.round(recipe.ingredients.reduce((s,i)=>s+i.calories*i.servings,0)/recipe.portions);
+                          return (
+                            <button
+                              key={recipe.id}
+                              type="button"
+                              onClick={() => { setSelectedRecipe(recipe); setRecipeServings('1'); }}
+                              className="w-full p-3 bg-slate-950 hover:bg-slate-800 text-left transition flex items-center justify-between"
+                            >
+                              <div>
+                                <span className="font-bold text-slate-200 text-sm block">{recipe.name}</span>
+                                <span className="text-[10px] text-slate-500 font-mono">Receta · {recipe.servingName || 'ración'}</span>
+                              </div>
+                              <span className="text-xs font-bold font-mono text-lime-400 shrink-0">{cal} kcal</span>
+                            </button>
+                          );
+                        })}
+
+                        {filteredProducts.length === 0 && filteredRecipes.length === 0 && (
+                          <div className="p-6 text-center text-[11px] text-slate-500 font-mono uppercase">
+                            {searchQuery ? 'Sin resultados' : 'Escribe para buscar'}
+                          </div>
+                        )}
+                      </div>
                     </>
                   )}
                 </div>
               )}
 
+              {/* Manual entry */}
               {showCustomAdd && (
-                <div className="p-5">
-                  <div className="flex justify-between items-center mb-3">
-                    <h3 className="font-bold font-mono text-xs uppercase tracking-wider text-slate-100">ENTRADA CUSTOM MANUAL</h3>
-                    <button 
-                      onClick={() => setShowCustomAdd(false)}
-                      className="text-[10px] font-mono uppercase tracking-widest text-slate-400 hover:text-slate-200"
-                    >
-                      Cerrar
+                <div className="p-4 space-y-3">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-bold font-mono text-xs uppercase tracking-wider text-slate-100">Entrada manual</h3>
+                    <button onClick={() => setShowCustomAdd(false)} className="text-slate-500 hover:text-slate-200 cursor-pointer">
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <form onSubmit={handleCustomAddSubmit} className="space-y-3.5">
-                    <div>
-                      <label className="block text-[9px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Nombre del Alimento</label>
-                      <input
-                        type="text"
-                        placeholder="Ej. Tarta de manzana, Merienda"
-                        value={customName}
-                        onChange={(e) => setCustomName(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 focus:border-lime-400 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none"
-                        required
-                      />
-                    </div>
-
+                  <form onSubmit={handleCustomAddSubmit} className="space-y-3">
+                    <input
+                      type="text"
+                      placeholder="Nombre del alimento"
+                      value={customName}
+                      onChange={e => setCustomName(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 focus:border-lime-400 text-sm text-slate-100 focus:outline-none"
+                      required
+                      autoFocus
+                    />
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[9px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Calorías (kcal)</label>
+                        <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Calorías</label>
                         <input
-                          type="number"
-                          placeholder="0"
+                          type="number" placeholder="0"
                           value={customCalories}
-                          onChange={(e) => setCustomCalories(e.target.value)}
-                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 focus:border-lime-400 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none"
+                          onChange={e => setCustomCalories(e.target.value)}
+                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 focus:border-lime-400 text-sm text-slate-100 focus:outline-none"
                           required
                         />
                       </div>
-
                       <div>
-                        <label className="block text-[9px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Proteínas (g)</label>
+                        <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Proteínas (g)</label>
                         <input
-                          type="number"
-                          placeholder="0"
+                          type="number" placeholder="0"
                           value={customProtein}
-                          onChange={(e) => setCustomProtein(e.target.value)}
-                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 focus:border-lime-400 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none"
+                          onChange={e => setCustomProtein(e.target.value)}
+                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 focus:border-lime-400 text-sm text-slate-100 focus:outline-none"
                         />
                       </div>
                     </div>
-
-                    <div>
-                      <label className="block text-[9px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Porciones / Raciones</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0.1"
-                        value={customServings}
-                        onChange={(e) => setCustomServings(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 focus:border-lime-400 rounded-none text-xs sm:text-sm text-slate-100 focus:outline-none"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 bg-lime-400 hover:bg-lime-300 text-slate-950 rounded-none text-[10px] font-black uppercase tracking-wider transition cursor-pointer"
-                    >
-                      Añadir Entrada Directa
+                    <button type="submit" className="w-full py-2.5 bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-black uppercase tracking-wider transition cursor-pointer">
+                      Añadir al diario
                     </button>
                   </form>
                 </div>
